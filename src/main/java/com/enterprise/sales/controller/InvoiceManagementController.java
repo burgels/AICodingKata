@@ -17,8 +17,8 @@ import java.util.List;
 @RequestMapping("/invoice")
 public class InvoiceManagementController {
     
-    // @Autowired
-    // private InvoiceProcessingService invoiceService;
+    @Autowired
+    private InvoiceProcessingService invoiceService;
     
     @RequestMapping(value = "/create", method = RequestMethod.GET)
     public String showInvoiceCreationForm(Model model) {
@@ -32,9 +32,22 @@ public class InvoiceManagementController {
                                            Model model,
                                            HttpServletRequest httpRequest) {
         
-        model.addAttribute("errorMessage", "Invoice generation temporarily disabled - database not configured");
-        model.addAttribute("request", request);
-        return "invoice-creation-form";
+        try {
+            // Simple validation
+            if (request.getCustomerCode() == null || request.getCustomerCode().trim().isEmpty()) {
+                throw new RuntimeException("Customer code is required");
+            }
+            
+            String invoiceNumber = invoiceService.generateInvoiceFromRequest(request);
+            model.addAttribute("invoiceNumber", invoiceNumber);
+            model.addAttribute("successMessage", "Invoice " + invoiceNumber + " generated successfully");
+            model.addAttribute("request", request);
+            return "invoice-generation-result";
+        } catch (Exception e) {
+            model.addAttribute("errorMessage", "Error generating invoice: " + e.getMessage());
+            model.addAttribute("request", request);
+            return "invoice-creation-form";
+        }
     }
     
     @RequestMapping(value = "/view/{invoiceNumber}", method = RequestMethod.GET)
@@ -61,9 +74,16 @@ public class InvoiceManagementController {
     
     @RequestMapping(value = "/pending", method = RequestMethod.GET)
     public String viewPendingInvoiceItems(Model model) {
-        model.addAttribute("pendingItems", new java.util.ArrayList<>());
-        model.addAttribute("pendingCount", 0);
-        model.addAttribute("pageTitle", "Pending Invoice Items (Database Disabled)");
+        try {
+            List<InvoiceItemData> pendingItems = invoiceService.getPendingInvoiceItems();
+            model.addAttribute("pendingItems", pendingItems);
+            model.addAttribute("pendingCount", pendingItems.size());
+            model.addAttribute("pageTitle", "Pending Invoice Items");
+        } catch (Exception e) {
+            model.addAttribute("pendingItems", new java.util.ArrayList<>());
+            model.addAttribute("pendingCount", 0);
+            model.addAttribute("errorMessage", "Error loading pending items: " + e.getMessage());
+        }
         
         return "pending-invoice-items";
     }

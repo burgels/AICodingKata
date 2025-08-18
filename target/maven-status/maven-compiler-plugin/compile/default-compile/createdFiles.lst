@@ -1,10 +1,12 @@
 com\enterprise\sales\controller\InvoiceManagementController.class
 com\enterprise\sales\helper\CalculationHelperUtil.class
+com\enterprise\sales\controller\DataLoaderController.class
 com\enterprise\sales\dto\MonthlyReportData.class
 com\enterprise\sales\helper\InvoiceCalculatorHelper.class
 com\enterprise\sales\controller\MainDataController.class
 com\enterprise\sales\config\WebMvcConfig.class
 com\enterprise\sales\controller\TestController.class
+com\enterprise\sales\util\SampleDataLoader.class
 com\enterprise\sales\helper\PdfReportHelper.class
 com\enterprise\sales\model\CustomerInfoEntity.class
 com\enterprise\sales\model\SalesDataEntity.class
@@ -19,6 +21,7 @@ com\enterprise\sales\repository\InvoiceItemRepository.class
 com\enterprise\sales\config\ApplicationConfig.class
 com\enterprise\sales\dto\InvoiceGenerationRequest.class
 com\enterprise\sales\service\DataProcessorService.class
+com\enterprise\sales\config\SampleDataInitializer.class
 com\enterprise\sales\repository\CustomerInfoRepository.class
 com\enterprise\sales\util\DateUtilHelper.class
 com\enterprise\sales\controller\SimpleController.class
@@ -27,4 +30,5 @@ com\enterprise\sales\manager\LegacyDataManager.class
 com\enterprise\sales\model\InvoiceItemData.class
 com\enterprise\sales\config\SimpleWebConfig.class
 com\enterprise\sales\processor\UnusedDataProcessor.class
+com\enterprise\sales\startup\ApplicationInitializer.class
 com\enterprise\sales\service\ReportGenerationManager.class

@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -22,14 +23,14 @@ import java.util.List;
 @RequestMapping("/data")
 public class MainDataController {
     
-    // @Autowired
-    // private DataProcessorService dataProcessor;
+    @Autowired
+    private DataProcessorService dataProcessor;
     
-    // @Autowired
-    // private ReportGenerationManager reportManager;
+    @Autowired
+    private ReportGenerationManager reportManager;
     
-    // @Autowired
-    // private DateUtilHelper dateHelper;
+    @Autowired
+    private DateUtilHelper dateHelper;
     
     @RequestMapping(value = "/main", method = RequestMethod.GET)
     public String showMainPage(Model model, HttpServletRequest request) {
@@ -46,8 +47,19 @@ public class MainDataController {
         
         List<SalesDataEntity> salesData;
         
-        // Temporary placeholder data
-        salesData = new java.util.ArrayList<>();
+        try {
+            // Get data from last 30 days for demo
+            Date endDate = new Date();
+            Date startDate = new Date(endDate.getTime() - (30L * 24 * 60 * 60 * 1000));
+            
+            if (filterType != null && filterValue != null) {
+                salesData = dataProcessor.getFilteredSalesData(filterValue, null, startDate, endDate);
+            } else {
+                salesData = dataProcessor.getFilteredSalesData(null, null, startDate, endDate);
+            }
+        } catch (Exception e) {
+            salesData = new java.util.ArrayList<>();
+        }
         
         model.addAttribute("salesDataList", salesData);
         model.addAttribute("filterType", filterType);
@@ -70,16 +82,53 @@ public class MainDataController {
                                         Model model,
                                         HttpServletResponse response) {
         
-        // Temporary placeholder - services not available yet
-        model.addAttribute("errorMessage", "Report generation temporarily disabled - database not configured");
-        return "error-page";
+        try {
+            List<SalesDataEntity> monthlyData = dataProcessor.processMonthlyData(monthVal, yearVal);
+            
+            // Calculate basic report data
+            BigDecimal totalSales = BigDecimal.ZERO;
+            int totalTransactions = monthlyData.size();
+            
+            for (SalesDataEntity sale : monthlyData) {
+                if (sale.getTotalVal() != null) {
+                    totalSales = totalSales.add(sale.getTotalVal());
+                }
+            }
+            
+            model.addAttribute("monthlyData", monthlyData);
+            model.addAttribute("totalSales", totalSales);
+            model.addAttribute("totalTransactions", totalTransactions);
+            model.addAttribute("monthVal", monthVal);
+            model.addAttribute("year", yearVal);
+            model.addAttribute("reportFormat", reportFormat);
+            
+            if ("excel".equals(reportFormat)) {
+                response.setContentType("application/vnd.ms-excel");
+                response.setHeader("Content-Disposition", "attachment; filename=monthly-report-" + monthVal + "-" + yearVal + ".xls");
+                return "excel-report-view";
+            } else if ("pdf".equals(reportFormat)) {
+                response.setContentType("application/pdf");
+                response.setHeader("Content-Disposition", "attachment; filename=monthly-report-" + monthVal + "-" + yearVal + ".pdf");
+                return "pdf-report-view";
+            } else {
+                return "monthly-report-result";
+            }
+        } catch (Exception e) {
+            model.addAttribute("errorMessage", "Error generating report: " + e.getMessage());
+            return "error-page";
+        }
     }
     
     @RequestMapping(value = "/process/monthly", method = RequestMethod.POST)
     @ResponseBody
     public ResponseEntity<String> processMonthlyData(@RequestParam String month,
                                                       @RequestParam String year) {
-        return ResponseEntity.ok("Processing temporarily disabled - database not configured");
+        try {
+            List<SalesDataEntity> processedData = dataProcessor.processMonthlyData(month, year);
+            return ResponseEntity.ok("Successfully processed " + processedData.size() + " records for " + month + "/" + year);
+        } catch (Exception e) {
+            return ResponseEntity.ok("Error processing data: " + e.getMessage());
+        }
     }
     
     @RequestMapping(value = "/filter", method = RequestMethod.POST)
@@ -89,8 +138,25 @@ public class MainDataController {
                                   @RequestParam String toDate,
                                   Model model) {
         
-        model.addAttribute("errorMessage", "Filtering temporarily disabled - database not configured");
-        return "error-page";
+        try {
+            // Simple date handling - use current dates for demo
+            Date endDate = new Date();
+            Date startDate = new Date(endDate.getTime() - (30L * 24 * 60 * 60 * 1000));
+            
+            List<SalesDataEntity> filteredData = dataProcessor.getFilteredSalesData(regionCode, statusCode, startDate, endDate);
+            
+            model.addAttribute("salesDataList", filteredData);
+            model.addAttribute("regionCode", regionCode);
+            model.addAttribute("statusCode", statusCode);
+            model.addAttribute("fromDate", fromDate);
+            model.addAttribute("toDate", toDate);
+            model.addAttribute("totalRecords", filteredData.size());
+            
+            return "sales-data-view";
+        } catch (Exception e) {
+            model.addAttribute("errorMessage", "Error filtering data: " + e.getMessage());
+            return "error-page";
+        }
     }
     
     @Deprecated
